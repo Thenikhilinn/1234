@@ -1,0 +1,465 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Demo Casino – Color Trading (API Mock • No Real Money)</title>
+  <meta name="robots" content="noindex" />
+  <!-- Tailwind (CDN build for quick demo) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: {} }
+    };
+  </script>
+  <style>
+    .card { @apply p-4 rounded-2xl border shadow-sm bg-white dark:bg-slate-800 dark:border-slate-700; }
+    .btn { @apply px-3 py-2 rounded-xl border bg-white hover:bg-slate-50 text-sm dark:bg-slate-700 dark:hover:bg-slate-600 dark:border-slate-600; }
+    .btn-primary { @apply px-4 py-2 rounded-2xl bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-60; }
+    .pill { @apply px-2 py-0.5 text-xs rounded-full bg-slate-100 border border-slate-200 dark:bg-slate-700 dark:border-slate-600; }
+    .kbd { @apply px-1.5 py-0.5 text-xs rounded bg-slate-100 dark:bg-slate-700 border; }
+    .grid-col { @apply grid grid-cols-1 md:grid-cols-2 gap-4; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-100">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 backdrop-blur bg-white/70 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <div class="p-2 rounded-2xl bg-slate-900 text-white">🎲</div>
+        <div>
+          <div class="font-bold">Demo Casino – Color Trading</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400">Educational only • No deposits • Mock API</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="exportCsvBtn" class="btn">⬇️ Export CSV</button>
+        <button id="soundBtn" class="btn" title="Toggle sound">🔊</button>
+        <button id="themeBtn" class="btn" title="Toggle dark mode">🌙</button>
+        <a href="#" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm">View on GitHub</a>
+      </div>
+    </div>
+  </header>  <main class="max-w-6xl mx-auto p-4 space-y-4">
+    <div class="grid md:grid-cols-3 gap-4">
+      <!-- Wallet / Seeds / API status -->
+      <section class="md:col-span-1 space-y-4">
+        <div class="card">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-semibold">🏦 Demo Wallet</h2>
+            <button id="resetBtn" class="btn">↺ Reset</button>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div class="p-4 rounded-2xl bg-white/70 dark:bg-slate-700/50 border dark:border-slate-600 flex items-center gap-3">
+              <div class="p-2 rounded-xl bg-slate-100 dark:bg-slate-700">🪙</div>
+              <div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">Balance</div>
+                <div class="text-lg font-semibold" id="balanceTxt">—</div>
+              </div>
+            </div>
+            <div class="p-4 rounded-2xl bg-white/70 dark:bg-slate-700/50 border dark:border-slate-600 flex items-center gap-3">
+              <div class="p-2 rounded-xl bg-slate-100 dark:bg-slate-700">📜</div>
+              <div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">Rounds</div>
+                <div class="text-lg font-semibold" id="roundsTxt">#0</div>
+              </div>
+            </div>
+          </div>
+          <div class="mt-4 text-sm">
+            <div class="font-medium mb-2">🛡️ Fairness Seeds</div>
+            <label class="block mb-2">
+              <div class="text-xs text-slate-500 dark:text-slate-400 mb-1">Client Seed</div>
+              <input id="clientSeed" class="w-full px-3 py-2 rounded-xl border focus:outline-none focus:ring-2 focus:ring-slate-300 dark:bg-slate-800 dark:border-slate-600" />
+            </label>
+            <label class="block mb-2">
+              <div class="text-xs text-slate-500 dark:text-slate-400 mb-1">Server Seed (demo, rotate anytime)</div>
+              <div class="flex gap-2">
+                <input id="serverSeed" class="w-full px-3 py-2 rounded-xl border focus:outline-none focus:ring-2 focus:ring-slate-300 dark:bg-slate-800 dark:border-slate-600" />
+                <button id="rotateSeedBtn" class="btn">Rotate</button>
+              </div>
+            </label>
+            <div class="text-xs text-slate-500 dark:text-slate-400">Nonce: <span class="pill" id="noncePill">#1</span></div>
+          </div>
+        </div><div class="card text-sm">
+      <div class="font-semibold mb-2">🧪 Mock API (91club-style lobby)</div>
+      <ul class="list-disc ml-5 space-y-1 text-slate-600 dark:text-slate-300">
+        <li>All endpoints are simulated in-browser with small latency.</li>
+        <li>No accounts, no cash — <b>demo coins only</b>.</li>
+        <li>Endpoints: <span class="kbd">GET /api/games</span>, <span class="kbd">POST /api/round</span>, <span class="kbd">GET /api/round/:id</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Game area -->
+  <section class="md:col-span-2 space-y-4">
+    <div class="card">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-semibold text-lg">🎮 Lobby</h2>
+          <div class="text-xs text-slate-500 dark:text-slate-400">Choose a game from the API below</div>
+        </div>
+        <button id="refreshLobby" class="btn">⟳ Refresh</button>
+      </div>
+      <div id="lobby" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </div>
+
+    <div class="card">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="font-semibold text-lg">🧩 Color Trading</h2>
+          <div class="text-xs text-slate-500 dark:text-slate-400">Odds differ by color. Place your demo bet.</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button data-choice="red" class="btn game-choice">Red</button>
+          <button data-choice="green" class="btn game-choice">Green</button>
+          <button data-choice="blue" class="btn game-choice">Blue</button>
+        </div>
+      </div>
+
+      <div class="grid-col">
+        <div class="space-y-3">
+          <label class="block text-sm">
+            <div class="text-slate-500 dark:text-slate-400 text-xs mb-1">Bet Amount</div>
+            <input id="betAmount" type="number" min="1" step="1" value="10" class="w-full px-3 py-2 rounded-xl border focus:outline-none focus:ring-2 focus:ring-slate-300 dark:bg-slate-800 dark:border-slate-600" />
+          </label>
+          <div class="flex flex-wrap gap-2">
+            <button class="btn quick">10</button>
+            <button class="btn quick">25</button>
+            <button class="btn quick">50</button>
+            <button class="btn quick">100</button>
+            <button class="btn quick">200</button>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border dark:border-slate-700 text-sm">
+            <div class="font-medium mb-1">Selected: <span id="selectedLabel">Red</span></div>
+            <div class="text-xs text-slate-600 dark:text-slate-300">Odds: <span id="oddsTxt">45%</span> • Payout: ×<span id="payoutTxt">1.9</span></div>
+          </div>
+          <button id="playBtn" class="btn-primary w-full">▶ Play Round</button>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border dark:border-slate-700">
+          <div class="font-medium mb-2">🛡️ Provable Outcome Preview</div>
+          <div class="text-xs text-slate-600 dark:text-slate-300 mb-2">r = <span id="rPreview">—</span> from serverSeed ⊕ clientSeed ⊕ nonce</div>
+          <div class="h-10 relative rounded-xl overflow-hidden border dark:border-slate-700">
+            <div class="absolute inset-0 flex">
+              <div class="h-full bg-red-100 dark:bg-red-900/40" style="width:45%"></div>
+              <div class="h-full bg-green-100 dark:bg-green-900/40" style="width:35%"></div>
+              <div class="h-full bg-blue-100 dark:bg-blue-900/40" style="width:20%"></div>
+            </div>
+            <div id="marker" class="absolute top-0 h-full w-0.5 bg-slate-900 dark:bg-slate-100" style="left:0%"></div>
+          </div>
+          <div class="flex justify-between text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <span>0</span><span>0.25</span><span>0.5</span><span>0.75</span><span>1.0</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs mt-2">
+            <div class="p-2 rounded-lg bg-white dark:bg-slate-800 border dark:border-slate-700">Red ≤ 0.45</div>
+            <div class="p-2 rounded-lg bg-white dark:bg-slate-800 border dark:border-slate-700">0.45–0.80 → Green</div>
+            <div class="p-2 rounded-lg bg-white dark:bg-slate-800 border dark:border-slate-700">0.80–1.00 → Blue</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card overflow-x-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-semibold">📚 Round History</h3>
+        <span class="pill" id="roundCount">0 rounds</span>
+      </div>
+      <table class="w-full text-sm" id="historyTable">
+        <thead class="text-left text-slate-500 dark:text-slate-400">
+          <tr>
+            <th class="py-2">Time</th>
+            <th>Nonce</th>
+            <th>r</th>
+            <th>Choice</th>
+            <th>Outcome</th>
+            <th>Bet</th>
+            <th>Δ</th>
+            <th>Balance</th>
+            <th>Client Seed</th>
+            <th>Server Seed</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr><td colspan="10" class="py-6 text-center text-slate-400">No rounds yet. Place a bet to begin.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-slate-900 text-white shadow-lg hidden"></div>
+
+  </main>  <footer class="max-w-6xl mx-auto p-4 text-xs text-slate-500 dark:text-slate-400">
+    <div class="p-4 rounded-2xl border bg-white/70 dark:bg-slate-800/70 shadow-sm">This is a <b>demo educational project</b>. No real money, no signup, no ads. Built as a school assignment to learn probability, UI/UX, API design, and state management.</div>
+  </footer>  <!-- Sounds --><audio id="sndToast" preload="none" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio> <audio id="sndWin" preload="none" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio> <audio id="sndLose" preload="none" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio>
+
+  <script>
+    // =============================
+    // Utilities & State
+    // =============================
+    const LS = {
+      WALLET: 'ct_html_wallet',
+      HISTORY: 'ct_html_history',
+      CLIENT_SEED: 'ct_html_client_seed',
+      SERVER_SEED: 'ct_html_server_seed',
+      NONCE: 'ct_html_nonce',
+      DARK: 'ct_html_dark',
+      SOUND: 'ct_html_sound',
+    };
+
+    const COLORS = [
+      { key: 'red', label: 'Red', odds: 0.45, payout: 1.9 },
+      { key: 'green', label: 'Green', odds: 0.35, payout: 2.4 },
+      { key: 'blue', label: 'Blue', odds: 0.20, payout: 4.2 },
+    ];
+
+    const el = sel => document.querySelector(sel);
+    const els = sel => Array.from(document.querySelectorAll(sel));
+
+    function strToSeed(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return (h >>> 0) || 0x9e3779b9;
+    }
+    function XorShift32(seed){ let x = seed >>> 0; return function(){ x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return (x >>> 0) / 0xffffffff; }; }
+    function makeRNG({serverSeed, clientSeed, nonce}){ const s1=strToSeed(serverSeed), s2=strToSeed(clientSeed), s3=nonce>>>0; const mix = s1 ^ ((s2<<1)>>>0) ^ ((s3<<2)>>>0); return XorShift32(mix>>>0); }
+    function randomSeed(){ return Math.random().toString(36).slice(2) + Date.now().toString(36); }
+
+    let wallet = Number(localStorage.getItem(LS.WALLET)) || 1000;
+    let clientSeed = localStorage.getItem(LS.CLIENT_SEED) || randomSeed();
+    let serverSeed = localStorage.getItem(LS.SERVER_SEED) || randomSeed();
+    let nonce = Number(localStorage.getItem(LS.NONCE)) || 1;
+    let dark = localStorage.getItem(LS.DARK) === '1';
+    let sound = localStorage.getItem(LS.SOUND) !== '0';
+
+    function saveState(){
+      localStorage.setItem(LS.WALLET, wallet);
+      localStorage.setItem(LS.CLIENT_SEED, clientSeed);
+      localStorage.setItem(LS.SERVER_SEED, serverSeed);
+      localStorage.setItem(LS.NONCE, nonce);
+      localStorage.setItem(LS.DARK, dark ? '1' : '0');
+      localStorage.setItem(LS.SOUND, sound ? '1' : '0');
+    }
+
+    function getHistory(){ try { return JSON.parse(localStorage.getItem(LS.HISTORY)||'[]'); } catch { return []; } }
+    function setHistory(h){ localStorage.setItem(LS.HISTORY, JSON.stringify(h)); }
+
+    function setTheme(){ document.documentElement.classList.toggle('dark', dark); }
+    function setSoundIcon(){ el('#soundBtn').textContent = sound ? '🔊' : '🔈'; }
+    function setThemeIcon(){ el('#themeBtn').textContent = dark ? '☀️' : '🌙'; }
+
+    function toast(msg){ const t=el('#toast'); t.textContent = msg; t.classList.remove('hidden'); if(sound) el('#sndToast').play().catch(()=>{}); setTimeout(()=>t.classList.add('hidden'), 1800); }
+
+    function refreshUI(){
+      el('#balanceTxt').textContent = wallet + ' coins';
+      el('#roundsTxt').textContent = '#' + (nonce-1);
+      el('#clientSeed').value = clientSeed;
+      el('#serverSeed').value = serverSeed;
+      el('#noncePill').textContent = '#' + nonce;
+      setTheme(); setSoundIcon(); setThemeIcon();
+      previewOutcome();
+      renderHistory();
+    }
+
+    // =============================
+    // Mock API (91club-style minimal)
+    // =============================
+    const API = {
+      async getGames(){
+        await delay(300);
+        return [
+          { id: 'color', name: 'Color Trading', desc: 'Pick Red/Green/Blue • variable odds', min: 1, max: 10000 },
+          { id: 'wheel', name: 'Lucky Wheel', desc: 'Spin sectors with weighted payout', min: 1, max: 10000 },
+          { id: 'flip', name: 'Coin Flip', desc: '50/50 demo flip', min: 1, max: 10000 },
+        ];
+      },
+      async createRound({ gameId, bet, choice }){
+        await delay(250);
+        const id = 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2,7);
+        // for demo, only color game resolves with seeded RNG here; others use simple RNG
+        const rng = makeRNG({ serverSeed, clientSeed, nonce });
+        const r = rng();
+        let outcome;
+        if(gameId==='color'){
+          outcome = pickByOdds(r, COLORS);
+        } else if (gameId==='flip') {
+          outcome = r < 0.5 ? 'heads' : 'tails';
+        } else if (gameId==='wheel') {
+          // 8 sectors with different weights
+          const sectors = [
+            {key:'x2', p:0.35, payout:2}, {key:'x3', p:0.25, payout:3}, {key:'x5', p:0.15, payout:5}, {key:'x8', p:0.10, payout:8},
+            {key:'x10', p:0.07, payout:10}, {key:'x15', p:0.05, payout:15}, {key:'x20', p:0.02, payout:20}, {key:'miss', p:0.01, payout:0}
+          ];
+          outcome = pickWeighted(r, sectors).key;
+        }
+        return { id, r: Number(r.toFixed(6)), serverSeed, clientSeed, nonce, gameId, choice, bet };
+      },
+      async getRoundResult(round){
+        await delay(350);
+        // compute result again to demonstrate determinism
+        const rng = makeRNG({ serverSeed: round.serverSeed, clientSeed: round.clientSeed, nonce: round.nonce });
+        const r = rng();
+        let outcome, delta=0, displayOutcome='';
+        if(round.gameId==='color'){
+          const c = pickByOdds(r, COLORS);
+          outcome = c.key; displayOutcome = c.label;
+          const chosen = COLORS.find(x=>x.key===round.choice);
+          delta = outcome===round.choice ? Math.round(round.bet*chosen.payout) - round.bet : -round.bet;
+        } else if (round.gameId==='flip'){
+          outcome = r<0.5?'heads':'tails'; displayOutcome = outcome;
+          delta = (round.choice===outcome) ? round.bet : -round.bet;
+        } else if (round.gameId==='wheel'){
+          const sectors = [
+            {key:'x2', p:0.35, payout:2}, {key:'x3', p:0.25, payout:3}, {key:'x5', p:0.15, payout:5}, {key:'x8', p:0.10, payout:8},
+            {key:'x10', p:0.07, payout:10}, {key:'x15', p:0.05, payout:15}, {key:'x20', p:0.02, payout:20}, {key:'miss', p:0.01, payout:0}
+          ];
+          const s = pickWeighted(r, sectors); outcome = s.key; displayOutcome=s.key;
+          delta = s.payout>0 ? Math.round(round.bet*s.payout) - round.bet : -round.bet;
+        }
+        return { ...round, r: Number(r.toFixed(6)), outcome, displayOutcome, delta };
+      }
+    };
+
+    function delay(ms){ return new Promise(r=>setTimeout(r, ms)); }
+    function pickByOdds(r, options){
+      let cum=0; for(const c of options){ cum+=c.odds; if(r<cum) return c; }
+      return options[options.length-1];
+    }
+    function pickWeighted(r, items){
+      let cum=0; for(const it of items){ cum+=it.p; if(r<cum) return it; }
+      return items[items.length-1];
+    }
+
+    // =============================
+    // App wiring
+    // =============================
+    let selected = COLORS[0];
+
+    function previewOutcome(){
+      const rng = makeRNG({ serverSeed, clientSeed, nonce });
+      const r = rng();
+      el('#rPreview').textContent = r.toFixed(6);
+      el('#marker').style.left = (r*100).toFixed(2) + '%';
+    }
+
+    function renderLobby(){
+      API.getGames().then(games => {
+        const c = el('#lobby'); c.innerHTML='';
+        games.forEach(g=>{
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-xl border dark:border-slate-700 bg-white dark:bg-slate-800 flex flex-col';
+          card.innerHTML = `<div class="font-medium">${g.name}</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mb-2">${g.desc}</div>
+            <div class="mt-auto flex gap-2"><button class="btn play-game" data-id="${g.id}">Play</button></div>`;
+          c.appendChild(card);
+        });
+      });
+    }
+
+    function renderHistory(){
+      const body = el('#historyBody');
+      const hist = getHistory();
+      el('#roundCount').textContent = hist.length + ' rounds';
+      if(hist.length===0){ body.innerHTML = '<tr><td colspan="10" class="py-6 text-center text-slate-400">No rounds yet. Place a bet to begin.</td></tr>'; return; }
+      body.innerHTML = hist.map(h=>`<tr class="border-t dark:border-slate-700">
+        <td class="py-2 whitespace-nowrap">${new Date(h.ts).toLocaleString()}</td>
+        <td>#${h.nonce}</td>
+        <td>${h.r.toFixed(6)}</td>
+        <td class="capitalize">${h.choice}</td>
+        <td class="capitalize font-medium">${h.outcome}</td>
+        <td>${h.bet}</td>
+        <td class="${h.delta>=0?'text-green-600':'text-red-600'}">${h.delta}</td>
+        <td>${h.balanceAfter}</td>
+        <td title="${h.clientSeed}" class="max-w-[12rem] truncate">${h.clientSeed}</td>
+        <td title="${h.serverSeed}" class="max-w-[12rem] truncate">${h.serverSeed}</td>
+      </tr>`).join('');
+    }
+
+    function exportCSV(){
+      const hist = getHistory();
+      const rows = [["time","nonce","clientSeed","serverSeed","r","choice","outcome","bet","delta","balanceAfter"], ...hist.map(h=>[h.ts,h.nonce,h.clientSeed,h.serverSeed,h.r,h.choice,h.outcome,h.bet,h.delta,h.balanceAfter])];
+      const csv = rows.map(r=>r.map(x => (typeof x==='string' && x.includes(',')) ? '"'+x+'"' : x).join(',')).join('\n');
+      const blob = new Blob([csv], {type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='color-trade-history.csv'; a.click(); URL.revokeObjectURL(url);
+    }
+
+    function applyQuick(amount){ el('#betAmount').value = amount; }
+
+    async function playRound(){
+      const bet = Math.max(1, Math.floor(Number(el('#betAmount').value||0)));
+      if(!isFinite(bet)) return toast('Enter a valid bet.');
+      if(bet > wallet) return toast('Not enough demo coins.');
+
+      // Create via API
+      const roundReq = await API.createRound({ gameId:'color', bet, choice: selected.key });
+      const result = await API.getRoundResult(roundReq);
+
+      const won = result.outcome === selected.key;
+      const delta = result.delta;
+      wallet += delta;
+
+      // history
+      const entry = {
+        ts: new Date().toISOString(),
+        nonce: nonce,
+        clientSeed, serverSeed,
+        r: result.r,
+        odds: { red:0.45, green:0.35, blue:0.20 },
+        choice: selected.key,
+        outcome: result.outcome,
+        bet, delta,
+        balanceAfter: wallet
+      };
+      const hist = [entry, ...getHistory()].slice(0, 1000); setHistory(hist);
+
+      // advance nonce and rotate preview
+      nonce += 1; saveState(); refreshUI();
+
+      if(sound){ (won?el('#sndWin'):el('#sndLose')).play().catch(()=>{}); }
+      toast(won ? `You won +${delta} coins!` : `Lost ${-delta} coins.`);
+    }
+
+    // =============================
+    // Event listeners
+    // =============================
+    document.addEventListener('click', (e)=>{
+      const q = e.target.closest('.quick'); if(q){ applyQuick(Number(q.textContent)); }
+      const ch = e.target.closest('.game-choice'); if(ch){
+        const key = ch.getAttribute('data-choice');
+        selected = COLORS.find(c=>c.key===key);
+        el('#selectedLabel').textContent = selected.label;
+        el('#oddsTxt').textContent = Math.round(selected.odds*100)+'%';
+        el('#payoutTxt').textContent = selected.payout;
+      }
+      const play = e.target.closest('#playBtn'); if(play){ playRound(); }
+      const refresh = e.target.closest('#refreshLobby'); if(refresh){ renderLobby(); toast('Lobby refreshed'); }
+      const exp = e.target.closest('#exportCsvBtn'); if(exp){ exportCSV(); }
+      const reset = e.target.closest('#resetBtn'); if(reset){ wallet=1000; clientSeed=randomSeed(); serverSeed=randomSeed(); nonce=1; setHistory([]); saveState(); refreshUI(); toast('Reset complete.'); }
+      const rot = e.target.closest('#rotateSeedBtn'); if(rot){ serverSeed=randomSeed(); saveState(); refreshUI(); toast('Server seed rotated'); }
+      const theme = e.target.closest('#themeBtn'); if(theme){ dark=!dark; saveState(); setTheme(); setThemeIcon(); }
+      const snd = e.target.closest('#soundBtn'); if(snd){ sound=!sound; saveState(); setSoundIcon(); }
+      const playGame = e.target.closest('.play-game'); if(playGame){
+        const id = playGame.getAttribute('data-id');
+        if(id==='color'){
+          toast('Color Trading ready below.');
+          document.getElementById('playBtn').scrollIntoView({behavior:'smooth', block:'center'});
+        } else {
+          toast('This demo focuses on Color Trading. Others are placeholders.');
+        }
+      }
+    });
+
+    el('#clientSeed').addEventListener('input', (e)=>{ clientSeed = e.target.value; saveState(); previewOutcome(); });
+    el('#serverSeed').addEventListener('input', (e)=>{ serverSeed = e.target.value; saveState(); previewOutcome(); });
+
+    // =============================
+    // Init
+    // =============================
+    setTheme();
+    saveState();
+    refreshUI();
+    renderLobby();
+  </script></body>
+</html>
